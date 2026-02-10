@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="/manifest.json">
+    <title>AI Companion Display</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .status {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            color: white;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .status.connected {
+            background: rgba(16, 185, 129, 0.3);
+        }
+
+        .status.disconnected {
+            background: rgba(239, 68, 68, 0.3);
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .image-container {
+            width: 100%;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .image-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .ai-response {
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .ai-response h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ai-response h1, .ai-response h2, .ai-response h3, .ai-response h4 {
+            margin-top: 15px;
+            margin-bottom: 10px;
+        }
+
+        .ai-response pre {
+            background: #f6f8fa;
+            border-radius: 8px;
+            padding: 15px;
+            overflow-x: auto;
+            margin: 15px 0;
+            border: 1px solid #e1e4e8;
+        }
+
+        .ai-response code {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .ai-response pre code {
+            background: none;
+            padding: 0;
+            border: none;
+            display: block;
+            white-space: pre;
+        }
+
+        .ai-response code:not(pre code) {
+            background: #f6f8fa;
+            padding: 2px 6px;
+            border-radius: 3px;
+            border: 1px solid #e1e4e8;
+        }
+
+        .ai-response p {
+            margin-bottom: 10px;
+        }
+
+        .ai-response ul, .ai-response ol {
+            margin-left: 20px;
+            margin-bottom: 10px;
+        }
+
+        .timestamp {
+            font-size: 12px;
+            color: #666;
+            text-align: right;
+            margin-top: 10px;
+        }
+
+        .placeholder {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .thinking-status {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            font-size: 16px;
+            margin-bottom: 20px;
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        .thinking-status .emoji {
+            font-size: 32px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .scroll-indicator {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(102, 126, 234, 0.9);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 50px;
+            font-size: 12px;
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+
+        .fullscreen-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(102, 126, 234, 0.9);
+            color: white;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s;
+            z-index: 1000;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .fullscreen-btn:hover {
+            background: rgba(118, 75, 162, 0.9);
+            transform: scale(1.1);
+        }
+
+        .fullscreen-btn:active {
+            transform: scale(0.95);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <button id="fullscreenBtn" class="fullscreen-btn" title="Toggle Fullscreen">⛶</button>
+
+    <div class="container">
+        <div class="header">
+            <h1>📱 AI Companion Display</h1>
+            <p>Controlled by your laptop</p>
+        </div>
+
+        <div id="status" class="status disconnected">
+            🔴 Connecting to laptop...
+        </div>
+
+        <div id="content" class="card">
+            <div class="placeholder pulse">
+                <p>⏳ Waiting for capture from laptop...</p>
+                <small>Ctrl+Shift+9 to capture | Ctrl+Shift+0 to send | Ctrl+Shift+C to clear</small>
+            </div>
+        </div>
+
+        <div id="screenshot-counter" class="card" style="display: none; text-align: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+            <h3 style="color: white; margin: 0;">📷 Screenshots Captured</h3>
+            <div style="font-size: 48px; font-weight: bold; margin: 10px 0;" id="screenshot-count">0</div>
+            <small>Ready to send to AI (Ctrl+Shift+0)</small>
+        </div>
+    </div>
+
+    <div id="scrollIndicator" class="scroll-indicator">
+        📜 Scrolling...
+    </div>
+
+    <script>
+        let ws = null;
+        let reconnectInterval = null;
+        let scrollTimeout = null;
+
+        const statusEl = document.getElementById('status');
+        const contentEl = document.getElementById('content');
+        const scrollIndicator = document.getElementById('scrollIndicator');
+        const screenshotCounter = document.getElementById('screenshot-counter');
+        const screenshotCount = document.getElementById('screenshot-count');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+        // Fullscreen functionality
+        fullscreenBtn.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                // Enter fullscreen
+                document.documentElement.requestFullscreen().then(() => {
+                    fullscreenBtn.textContent = '❌';
+                    fullscreenBtn.title = 'Exit Fullscreen';
+                }).catch(err => {
+                    console.error('Error entering fullscreen:', err);
+                });
+            } else {
+                // Exit fullscreen
+                document.exitFullscreen().then(() => {
+                    fullscreenBtn.textContent = '⛶';
+                    fullscreenBtn.title = 'Toggle Fullscreen';
+                }).catch(err => {
+                    console.error('Error exiting fullscreen:', err);
+                });
+            }
+        });
+
+        // Update button when fullscreen changes by other means (e.g., ESC key)
+        document.addEventListener('fullscreenchange', () => {
+            if (document.fullscreenElement) {
+                fullscreenBtn.textContent = '❌';
+                fullscreenBtn.title = 'Exit Fullscreen';
+            } else {
+                fullscreenBtn.textContent = '⛶';
+                fullscreenBtn.title = 'Toggle Fullscreen';
+            }
+        });
+
+        function connect() {
+            // Get the laptop's IP from the URL or use current host
+            const host = window.location.hostname || 'localhost';
+            const port = '8765';
+
+            try {
+                ws = new WebSocket(`ws://${host}:${port}`);
+
+                ws.onopen = () => {
+                    console.log('✅ Connected to laptop');
+                    statusEl.textContent = '✅ Connected to laptop';
+                    statusEl.className = 'status connected';
+
+                    if (reconnectInterval) {
+                        clearInterval(reconnectInterval);
+                        reconnectInterval = null;
+                    }
+
+                    // Send ping every 30 seconds to keep connection alive
+                    setInterval(() => {
+                        if (ws.readyState === WebSocket.OPEN) {
+                            ws.send(JSON.stringify({ type: 'ping' }));
+                        }
+                    }, 30000);
+                };
+
+                ws.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        console.log('📨 Received message type:', data.type, data);
+
+                        switch (data.type) {
+                            case 'connected':
+                                console.log('🎉 Server message:', data.message);
+                                break;
+
+                            case 'screenshot_count':
+                                console.log('📸 Screenshot count update:', data.count);
+                                displayScreenshotCount(data);
+                                break;
+
+                            case 'status':
+                                console.log('🤖 Status update:', data.message);
+                                displayStatus(data);
+                                break;
+
+                            case 'capture':
+                                console.log('📷 Capture received with', data.screenshot_count, 'screenshots');
+                                displayCapture(data);
+                                // Hide screenshot counter after displaying result
+                                screenshotCounter.style.display = 'none';
+                                break;
+
+                            case 'scroll':
+                                handleScroll(data);
+                                break;
+
+                            case 'pong':
+                                console.log('💓 Pong received');
+                                break;
+
+                            default:
+                                console.warn('⚠️ Unknown message type:', data.type);
+                        }
+                    } catch (error) {
+                        console.error('❌ Error processing message:', error, event.data);
+                    }
+                };
+
+                ws.onerror = (error) => {
+                    console.error('❌ WebSocket error:', error);
+                };
+
+                ws.onclose = () => {
+                    console.log('🔴 Disconnected from laptop');
+                    statusEl.textContent = '🔴 Disconnected. Reconnecting...';
+                    statusEl.className = 'status disconnected';
+
+                    // Try to reconnect every 3 seconds
+                    if (!reconnectInterval) {
+                        reconnectInterval = setInterval(() => {
+                            console.log('🔄 Attempting to reconnect...');
+                            connect();
+                        }, 3000);
+                    }
+                };
+
+            } catch (error) {
+                console.error('❌ Connection error:', error);
+                statusEl.textContent = '❌ Connection failed. Check laptop IP.';
+            }
+        }
+
+        function displayScreenshotCount(data) {
+            const count = data.count || 0;
+            const message = data.message || `${count} screenshot(s) captured`;
+            
+            screenshotCount.textContent = count;
+            
+            // Show counter only if count > 0, otherwise hide it
+            if (count > 0) {
+                screenshotCounter.style.display = 'block';
+                // Scroll to show counter
+                screenshotCounter.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+                screenshotCounter.style.display = 'none';
+                // Also reset content to placeholder when cleared
+                if (message.includes('cleared')) {
+                    contentEl.innerHTML = `
+                        <div class="placeholder pulse">
+                            <p>⏳ Waiting for capture from laptop...</p>
+                            <small>Ctrl+Shift+9 to capture | Ctrl+Shift+0 to send | Ctrl+Shift+C to clear</small>
+                        </div>
+                    `;
+                }
+            }
+            
+            // Show a brief notification in status
+            statusEl.textContent = `📸 ${message}`;
+            statusEl.className = 'status connected';
+        }
+
+        function displayStatus(data) {
+            const message = data.message || 'Processing...';
+            
+            contentEl.innerHTML = `
+                <div class="thinking-status">
+                    <span class="emoji">🤖</span>
+                    <div>${message}</div>
+                </div>
+            `;
+            
+            // Scroll to top to show status
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function displayCapture(data) {
+            const timestamp = new Date(data.timestamp * 1000).toLocaleTimeString();
+            const screenshotCountInfo = data.screenshot_count ? `<small style="color: #666;">(Analyzed ${data.screenshot_count} screenshot(s))</small>` : '';
+
+            contentEl.innerHTML = `
+                <div class="image-container">
+                    <img src="data:image/png;base64,${data.image}" alt="Screen capture">
+                </div>
+                <div class="ai-response">
+                    <h3>🤖 AI Insight ${screenshotCountInfo}</h3>
+                    <div>${formatMarkdown(data.answer)}</div>
+                </div>
+                <div class="timestamp">Captured at ${timestamp}</div>
+            `;
+
+            // Scroll to top to show new content
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function handleScroll(data) {
+            // Scroll the page based on laptop's scroll input
+            // dy is typically negative when scrolling down, positive when scrolling up
+            const scrollAmount = data.dy * 150; // Multiply for sensitivity (increased from 50 to 100)
+
+            window.scrollBy({
+                top: -scrollAmount,
+                behavior: 'smooth'
+            });
+
+            // Show scroll indicator
+            scrollIndicator.style.display = 'block';
+            clearTimeout(scrollTimeout);
+            scrollTimeout = setTimeout(() => {
+                scrollIndicator.style.display = 'none';
+            }, 1000);
+        }
+
+        function formatMarkdown(text) {
+            // Parse markdown with proper code block handling
+            let html = '';
+            const codeBlockRegex = /```([\w]*)?\n([\s\S]*?)```/g;
+            let lastIndex = 0;
+            let match;
+
+            while ((match = codeBlockRegex.exec(text)) !== null) {
+                // Add text before code block
+                const beforeText = text.substring(lastIndex, match.index);
+                html += formatPlainMarkdown(beforeText);
+
+                // Add code block with proper formatting
+                const language = match[1] || '';
+                const code = match[2];
+                html += `<pre><code>${escapeHtml(code)}</code></pre>`;
+
+                lastIndex = match.index + match[0].length;
+            }
+
+            // Add remaining text after last code block
+            html += formatPlainMarkdown(text.substring(lastIndex));
+
+            return html;
+        }
+
+        function formatPlainMarkdown(text) {
+            if (!text.trim()) return '';
+            
+            return text
+                // Headers
+                .replace(/^#### (.+)$/gm, '<h4>$1</h4>')
+                .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+                .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+                .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+                // Bold
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                // Italic
+                .replace(/\*(.+?)\*/g, '<em>$1</em>')
+                // Inline code
+                .replace(/`([^`]+)`/g, '<code>$1</code>')
+                // Line breaks
+                .replace(/\n\n/g, '</p><p>')
+                .replace(/\n/g, '<br>')
+                // Wrap in paragraph if needed
+                .replace(/^(.+)$/, '<p>$1</p>');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Start connection
+        connect();
+
+        // Prevent default scroll behavior on touch to avoid conflicts
+        // (optional, remove if you want manual scrolling too)
+        // document.body.addEventListener('touchmove', (e) => {
+        //     e.preventDefault();
+        // }, { passive: false });
+    </script>
+</body>
+</html>
